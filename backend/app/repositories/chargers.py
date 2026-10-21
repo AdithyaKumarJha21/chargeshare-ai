@@ -33,9 +33,8 @@ class ChargerRepository:
               private_address, exact_latitude, exact_longitude, connector_type,
               power_kw, price_per_hour, access_instructions, status, verification_status
             )
-            select (
-              %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 'active', 'self_reported'
-            )
+            select
+              %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
             from {} as profile
             where profile.id = %s and profile.is_host = true
             returning {}
@@ -57,6 +56,8 @@ class ChargerRepository:
                 values["power_kw"],
                 values["price_per_hour"],
                 values.get("access_instructions"),
+                "active",
+                "self_reported",
                 host_id,
             ),
         ).fetchone()

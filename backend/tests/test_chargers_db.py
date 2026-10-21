@@ -26,17 +26,34 @@ def _qualified(schema_name: str, table_name: str) -> sql.Identifier:
 def _apply_isolated_migrations(connection, app_schema: str, auth_schema: str) -> None:
     """Apply schema migrations after safely rewriting their fixed Supabase schemas."""
     repository_root = Path(__file__).resolve().parents[2]
-    connection.execute(sql.SQL("create schema {}").format(sql.Identifier(auth_schema)))
     connection.execute(
+        sql.SQL("create schema if not exists {}").format(sql.Identifier(auth_schema))
+    )
+    connection.execute(
+        sql.SQL("""
+            create function {}.uid()
+            returns uuid
+            language sql
+            stable
+            as $function$
+              select current_setting('request.jwt.claim.sub', true)::uuid
+            $function$
+            """).format(sql.Identifier(auth_schema))
+    )
+    auth_users_ddl = (
         sql.SQL("""
             create table {} (
               id uuid primary key,
-              raw_user_meta_data jsonb not null default '{}'::jsonb,
+              raw_user_meta_data jsonb not null default
+            """).format(_qualified(auth_schema, "users"))
+        + sql.Literal("{}")
+        + sql.SQL("""::jsonb,
               email text,
               phone text
             )
-            """).format(_qualified(auth_schema, "users"))
+            """)
     )
+    connection.execute(auth_users_ddl)
     connection.execute(sql.SQL("create schema {}").format(sql.Identifier(app_schema)))
     connection.execute(
         sql.SQL("set search_path to {}, {}").format(
