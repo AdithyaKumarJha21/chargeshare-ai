@@ -47,6 +47,12 @@ uvicorn app.main:app --reload
 - `GET /host/chargers` (host-owned chargers)
 - `GET /host/bookings/upcoming` and `/history` (host-owned bookings)
 - `GET /host/earnings` (completed host bookings; simulated)
+- `POST /vehicles` (driver only)
+- `GET /vehicles/mine` (driver only)
+- `DELETE /vehicles/mine/{id}` (driver only; blocked for actively booked vehicles)
+- `POST /chargers/mine/{id}/slots` (host only)
+- `GET /chargers/mine/{id}/slots` (host only)
+- `DELETE /chargers/mine/{id}/slots/{slot_id}` (host only)
 
 There is intentionally no unauthenticated public charger listing endpoint. A charger's exact address, exact coordinates, and access instructions are only returned to its owning host.
 
@@ -59,6 +65,10 @@ Charging sessions are simulated only. Session responses label energy as `simulat
 Reviews can be created only by the booking's driver after the booking is completed, and each booking can have at most one review. Reports must identify exactly one booking or charger: booking reports require the booking driver, while charger-only reports require the charger host or a driver who has a booking for that charger. Reporters can view only their own reports.
 
 Host earnings are simulated and include only completed bookings owned by the host. They use the booking estimate's base-cost share, excluding the 10% platform fee and cancellation fees. Earnings responses include `simulated: true`, a `simulated_earnings` value, an eligible booking count, and a note describing these exclusions.
+
+Booking responses retain `estimated_cost` and `cancellation_fee` for compatibility and also expose `simulated: true`, `simulated_estimated_cost`, and `simulated_cancellation_fee`. Vehicle management is driver-only. Availability slots are host-owned, timezone-aware half-open windows; overlapping slots are rejected, and a slot cannot be deleted if doing so would leave an active booking uncovered.
+
+Set `CORS_ORIGINS` to a comma-separated list of browser origins when needed. If unset or empty, the backend allows `http://localhost:8081` and `http://localhost:19006` for Expo web development. Native Expo requests do not use browser CORS.
 
 ## Test
 

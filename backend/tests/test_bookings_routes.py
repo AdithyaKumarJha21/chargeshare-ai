@@ -115,6 +115,16 @@ def test_missing_vehicle_returns_404(client):
     assert response.status_code == 404
 
 
+def test_booking_response_includes_simulation_labels(client):
+    test_client, _, _ = client
+    response = test_client.post("/bookings", json=payload())
+    assert response.status_code == 201
+    body = response.json()
+    assert body["simulated"] is True
+    assert body["simulated_estimated_cost"] == body["estimated_cost"]
+    assert body["simulated_cancellation_fee"] == body["cancellation_fee"]
+
+
 def test_overlap_maps_to_409(client, monkeypatch):
     test_client, _, repository = client
 

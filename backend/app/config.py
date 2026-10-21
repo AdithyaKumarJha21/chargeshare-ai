@@ -7,6 +7,7 @@ class Settings(BaseSettings):
     supabase_url: str
     supabase_anon_key: str
     database_url: str
+    cors_origins: str = ""
 
     model_config = SettingsConfigDict(env_file=".env", extra="ignore")
 
