@@ -33,10 +33,17 @@ uvicorn app.main:app --reload
 - `PATCH /chargers/mine/{id}` (host only)
 - `POST /chargers/mine/{id}/deactivate` (host only)
 - `GET /chargers/nearby` (authenticated driver discovery; public listing fields only)
+- `POST /bookings` (authenticated driver; simulated booking)
+- `GET /bookings/mine` (authenticated driver)
+- `POST /bookings/{id}/cancel` (booking driver)
+- `GET /host/bookings` (authenticated host)
+- `POST /host/bookings/{id}/accept` and `/reject` (booking host)
 
 There is intentionally no unauthenticated public charger listing endpoint. A charger's exact address, exact coordinates, and access instructions are only returned to its owning host.
 
 `GET /chargers/nearby` requires timezone-aware `start_time` and `end_time` query parameters. It reads only `chargers_public`, applies hard compatibility filters before ranking, and never returns exact location or access details. A charger is shown as available only when a host slot fully covers that window and no pending or confirmed booking overlaps it. Ranking is explainable and uses `0.35 x distance + 0.25 x availability + 0.20 x price + 0.20 x power`, after each component is normalized to `[0, 1]`.
+
+Booking estimates use the charger hourly rate, round duration up to the next 15-minute increment, and add a 10% simulated platform fee. Cancellation is free at least two hours before the start, costs 50% of the estimate closer to the start, and is rejected once the booking has started. Active booking conflicts are enforced by the database and returned as HTTP 409.
 
 ## Test
 
