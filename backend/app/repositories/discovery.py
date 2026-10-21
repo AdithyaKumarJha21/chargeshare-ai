@@ -19,32 +19,27 @@ class DiscoveryRepository:
     def search(self, request: SearchRequest) -> list[CandidateCharger]:
         latitude_delta = request.radius_km / 111.0
         longitude_delta = request.radius_km / max(111.0 * abs(cos(radians(request.lat))), 0.01)
-        if request.start_time is None or request.end_time is None:
-            availability_sql = sql.SQL("true")
-            overlap_sql = sql.SQL("false")
-            window_parameters: tuple[Any, ...] = ()
-        else:
-            availability_sql = sql.SQL("""
-                exists (
-                  select 1 from {} slot
-                  where slot.charger_id = charger.id
-                    and slot.start_time <= %s and slot.end_time >= %s
-                )
-            """).format(self._table("availability_slots"))
-            overlap_sql = sql.SQL("""
-                exists (
-                  select 1 from {} booking
-                  where booking.charger_id = charger.id
-                    and booking.status in ('pending', 'confirmed')
-                    and booking.start_time < %s and booking.end_time > %s
-                )
-            """).format(self._table("bookings"))
-            window_parameters = (
-                request.start_time,
-                request.end_time,
-                request.end_time,
-                request.start_time,
+        availability_sql = sql.SQL("""
+            exists (
+              select 1 from {} slot
+              where slot.charger_id = charger.id
+                and slot.start_time <= %s and slot.end_time >= %s
             )
+        """).format(self._table("availability_slots"))
+        overlap_sql = sql.SQL("""
+            exists (
+              select 1 from {} booking
+              where booking.charger_id = charger.id
+                and booking.status in ('pending', 'confirmed')
+                and booking.start_time < %s and booking.end_time > %s
+            )
+        """).format(self._table("bookings"))
+        window_parameters = (
+            request.start_time,
+            request.end_time,
+            request.end_time,
+            request.start_time,
+        )
 
         query = sql.SQL("""
             select

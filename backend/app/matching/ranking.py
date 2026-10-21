@@ -26,12 +26,9 @@ def _reasons(eligible: EligibleCandidate, request: SearchRequest) -> list[str]:
     candidate = eligible.candidate
     currency = "₹" if candidate.currency == "INR" else f"{candidate.currency} "
     reasons = [f"{eligible.distance_km:.1f} km away"]
-    if request.start_time is not None and request.end_time is not None:
-        reasons.append(
-            f"fits your {request.start_time:%H:%M}–{request.end_time:%H:%M} window"
-        )
-    else:
-        reasons.append("available for the requested time")
+    reasons.append(
+        f"fits your {request.start_time:%H:%M}–{request.end_time:%H:%M} window"
+    )
     if request.max_price is not None:
         reasons.append(
             f"{currency}{candidate.price_per_hour:g}/hr, within your {currency}{request.max_price:g} limit"

@@ -30,18 +30,15 @@ class SearchRequest(BaseModel):
     connector_type: ConnectorType | None = None
     min_power_kw: float | None = Field(default=None, gt=0)
     max_price: float | None = Field(default=None, ge=0)
-    start_time: datetime | None = None
-    end_time: datetime | None = None
+    start_time: datetime
+    end_time: datetime
 
     @model_validator(mode="after")
     def validate_time_window(self) -> "SearchRequest":
-        if (self.start_time is None) != (self.end_time is None):
-            raise ValueError("start_time and end_time must be provided together")
-        if self.start_time is not None and self.end_time is not None:
-            if not _is_timezone_aware(self.start_time) or not _is_timezone_aware(self.end_time):
-                raise ValueError("start_time and end_time must be timezone-aware")
-            if self.end_time <= self.start_time:
-                raise ValueError("end_time must be after start_time")
+        if not _is_timezone_aware(self.start_time) or not _is_timezone_aware(self.end_time):
+            raise ValueError("start_time and end_time must be timezone-aware")
+        if self.end_time <= self.start_time:
+            raise ValueError("end_time must be after start_time")
         return self
 
 

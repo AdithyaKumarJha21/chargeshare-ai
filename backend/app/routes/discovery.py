@@ -30,8 +30,8 @@ def get_search_request(
     connector_type: Literal["type1", "type2", "ccs2", "chademo"] | None = None,
     min_power_kw: float | None = None,
     max_price: float | None = None,
-    start_time: datetime | None = None,
-    end_time: datetime | None = None,
+    start_time: datetime = Query(...),
+    end_time: datetime = Query(...),
 ) -> SearchRequest:
     """Build the search model and expose cross-field validation as HTTP 422."""
     try:

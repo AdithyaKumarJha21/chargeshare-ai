@@ -31,6 +31,9 @@ class FakeDiscoveryRepository:
         ]
 
 
+WINDOW_QUERY = "start_time=2026-01-01T10:00:00Z&end_time=2026-01-01T12:00:00Z"
+
+
 @pytest.fixture
 def client():
     app.dependency_overrides[get_discovery_repository] = FakeDiscoveryRepository
@@ -52,13 +55,17 @@ def test_unauthenticated_nearby_request_returns_401():
     app.dependency_overrides[get_jwks_client] = lambda: object()
     app.dependency_overrides[get_discovery_repository] = FakeDiscoveryRepository
     with TestClient(app) as test_client:
-        response = test_client.get("/chargers/nearby?lat=12.9&lng=77.5")
+        response = test_client.get(f"/chargers/nearby?lat=12.9&lng=77.5&{WINDOW_QUERY}")
     app.dependency_overrides.clear()
     assert response.status_code == 401
 
 
 def test_invalid_latitude_returns_422(client):
-    assert client.get("/chargers/nearby?lat=91&lng=77.5").status_code == 422
+    assert client.get(f"/chargers/nearby?lat=91&lng=77.5&{WINDOW_QUERY}").status_code == 422
+
+
+def test_missing_time_window_returns_422(client):
+    assert client.get("/chargers/nearby?lat=12.9&lng=77.5").status_code == 422
 
 
 def test_partial_time_window_returns_422(client):
@@ -69,7 +76,7 @@ def test_partial_time_window_returns_422(client):
 
 
 def test_discovery_response_excludes_private_fields(client):
-    response = client.get("/chargers/nearby?lat=12.9716&lng=77.5946")
+    response = client.get(f"/chargers/nearby?lat=12.9716&lng=77.5946&{WINDOW_QUERY}")
     assert response.status_code == 200
     serialized = json.dumps(response.json())
     for private_field in (
@@ -102,7 +109,9 @@ def test_excluded_entries_contain_no_private_fields(client):
             ]
 
     app.dependency_overrides[get_discovery_repository] = ExcludedRepository
-    response = client.get("/chargers/nearby?lat=12.9716&lng=77.5946&include_excluded=true")
+    response = client.get(
+        f"/chargers/nearby?lat=12.9716&lng=77.5946&include_excluded=true&{WINDOW_QUERY}"
+    )
     assert response.status_code == 200
     assert response.json()["excluded"]
     for excluded in response.json()["excluded"]:

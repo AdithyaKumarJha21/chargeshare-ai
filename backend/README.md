@@ -36,7 +36,7 @@ uvicorn app.main:app --reload
 
 There is intentionally no unauthenticated public charger listing endpoint. A charger's exact address, exact coordinates, and access instructions are only returned to its owning host.
 
-`GET /chargers/nearby` reads only `chargers_public`, applies hard compatibility filters before ranking, and never returns exact location or access details. Ranking is explainable and uses `0.35 × distance + 0.25 × availability + 0.20 × price + 0.20 × power`, after each component is normalized to `[0, 1]`.
+`GET /chargers/nearby` requires timezone-aware `start_time` and `end_time` query parameters. It reads only `chargers_public`, applies hard compatibility filters before ranking, and never returns exact location or access details. A charger is shown as available only when a host slot fully covers that window and no pending or confirmed booking overlaps it. Ranking is explainable and uses `0.35 x distance + 0.25 x availability + 0.20 x price + 0.20 x power`, after each component is normalized to `[0, 1]`.
 
 ## Test
 
