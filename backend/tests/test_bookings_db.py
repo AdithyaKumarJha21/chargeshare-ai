@@ -56,6 +56,7 @@ def _apply_isolated_migrations(connection, app_schema: str, auth_schema: str) ->
         "0001_initial_schema.sql",
         "0002_profile_trigger.sql",
         "0003_booking_cancellation.sql",
+        "0004_session_policies.sql",
     ):
         migration = (repository_root / "supabase" / "migrations" / migration_name).read_text(
             encoding="utf-8"
