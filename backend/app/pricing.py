@@ -77,3 +77,14 @@ def cancellation_fee(
     return (Decimal(str(total_estimate)) * config.late_cancellation_rate).quantize(
         _CENT, rounding=ROUND_HALF_UP
     )
+
+
+def host_share(
+    total_estimate: Decimal | int | float | str,
+    config: PricingConfig = PRICING_CONFIG,
+) -> Decimal:
+    """Return the simulated host share before the configured platform fee."""
+    return (
+        Decimal(str(total_estimate))
+        / (Decimal("1") + config.platform_fee_rate)
+    ).quantize(_CENT, rounding=ROUND_HALF_UP)

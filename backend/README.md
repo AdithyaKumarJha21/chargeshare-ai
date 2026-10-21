@@ -41,6 +41,12 @@ uvicorn app.main:app --reload
 - `POST /bookings/{id}/session/start` (booking driver; simulated session)
 - `POST /bookings/{id}/session/finish` (booking driver or charger host; simulated session)
 - `GET /bookings/{id}/session` (booking driver or charger host)
+- `POST /bookings/{id}/review` (completed booking driver; one review per booking)
+- `POST /reports` (authenticated driver or host; booking or charger report)
+- `GET /reports/mine` (authenticated reporter)
+- `GET /host/chargers` (host-owned chargers)
+- `GET /host/bookings/upcoming` and `/history` (host-owned bookings)
+- `GET /host/earnings` (completed host bookings; simulated)
 
 There is intentionally no unauthenticated public charger listing endpoint. A charger's exact address, exact coordinates, and access instructions are only returned to its owning host.
 
@@ -49,6 +55,10 @@ There is intentionally no unauthenticated public charger listing endpoint. A cha
 Booking estimates use the charger hourly rate, round duration up to the next 15-minute increment, and add a 10% simulated platform fee. Cancellation is free at least two hours before the start, costs 50% of the estimate closer to the start, and is rejected once the booking has started. Active booking conflicts are enforced by the database and returned as HTTP 409.
 
 Charging sessions are simulated only. Session responses label energy as `simulated_energy_kwh`, cost as `simulated_cost`, and include `simulated: true`; the service does not claim to deliver real electricity or move real money. Simulated energy is calculated from charger power and the actual session duration.
+
+Reviews can be created only by the booking's driver after the booking is completed, and each booking can have at most one review. Reports must identify exactly one booking or charger: booking reports require the booking driver, while charger-only reports require the charger host or a driver who has a booking for that charger. Reporters can view only their own reports.
+
+Host earnings are simulated and include only completed bookings owned by the host. They use the booking estimate's base-cost share, excluding the 10% platform fee and cancellation fees. Earnings responses include `simulated: true`, a `simulated_earnings` value, an eligible booking count, and a note describing these exclusions.
 
 ## Test
 

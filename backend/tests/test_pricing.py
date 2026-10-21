@@ -8,6 +8,7 @@ from app.pricing import (
     InvalidDurationError,
     calculate_estimate,
     cancellation_fee,
+    host_share,
 )
 
 
@@ -41,3 +42,12 @@ def test_cancellation_at_start_is_rejected():
 def test_non_positive_duration_is_rejected(minutes):
     with pytest.raises(InvalidDurationError):
         calculate_estimate(200, START, START + timedelta(minutes=minutes))
+
+
+def test_host_share_reconciles_with_platform_fee():
+    total = Decimal("250.00")
+    share = host_share(total)
+    platform_fee = (share * Decimal("0.10")).quantize(Decimal("0.01"))
+
+    assert share == Decimal("227.27")
+    assert abs(share + platform_fee - total) <= Decimal("0.01")
