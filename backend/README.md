@@ -32,8 +32,11 @@ uvicorn app.main:app --reload
 - `GET /chargers/mine/{id}` (host only)
 - `PATCH /chargers/mine/{id}` (host only)
 - `POST /chargers/mine/{id}/deactivate` (host only)
+- `GET /chargers/nearby` (authenticated driver discovery; public listing fields only)
 
-There is intentionally no public charger discovery endpoint yet. A charger's exact address, exact coordinates, and access instructions are only returned to its owning host.
+There is intentionally no unauthenticated public charger listing endpoint. A charger's exact address, exact coordinates, and access instructions are only returned to its owning host.
+
+`GET /chargers/nearby` reads only `chargers_public`, applies hard compatibility filters before ranking, and never returns exact location or access details. Ranking is explainable and uses `0.35 × distance + 0.25 × availability + 0.20 × price + 0.20 × power`, after each component is normalized to `[0, 1]`.
 
 ## Test
 
