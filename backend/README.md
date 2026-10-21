@@ -18,8 +18,10 @@ Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `DATABASE_URL` in `.env`. Do not ad
 ## Run
 
 ```powershell
-uvicorn app.main:app --reload
+python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
 ```
+
+Binding to `0.0.0.0` lets a phone on the same Wi-Fi network reach the backend.
 
 ## Current endpoints
 
@@ -68,7 +70,7 @@ Host earnings are simulated and include only completed bookings owned by the hos
 
 Booking responses retain `estimated_cost` and `cancellation_fee` for compatibility and also expose `simulated: true`, `simulated_estimated_cost`, and `simulated_cancellation_fee`. Vehicle management is driver-only. Availability slots are host-owned, timezone-aware half-open windows; overlapping slots are rejected, and a slot cannot be deleted if doing so would leave an active booking uncovered.
 
-Set `CORS_ORIGINS` to a comma-separated list of browser origins when needed. If unset or empty, the backend allows `http://localhost:8081` and `http://localhost:19006` for Expo web development. Native Expo requests do not use browser CORS.
+Set `CORS_ORIGINS` to a comma-separated list of browser origins when needed. If unset or empty, the backend allows `http://localhost:8081` and `http://localhost:19006` for Expo web development. For Expo web testing on the LAN, include an origin such as `http://192.168.1.36:8081`. Native Expo requests do not use browser CORS.
 
 ## Test
 
