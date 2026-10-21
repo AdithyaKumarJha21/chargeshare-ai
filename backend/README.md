@@ -1,0 +1,54 @@
+# ChargeShare AI backend
+
+This FastAPI service is the backend foundation for the ChargeShare AI prototype. Charging, energy, and payments are simulated; this service does not deliver electricity or move real money.
+
+## Setup
+
+Run these commands from `backend/` in PowerShell:
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+Copy-Item .env.example .env
+```
+
+Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `DATABASE_URL` in `.env`. Do not add or use a Supabase JWT secret: access tokens are verified against the project's ES256 JWKS endpoint.
+
+## Run
+
+```powershell
+uvicorn app.main:app --reload
+```
+
+## Current endpoints
+
+- `GET /health`
+- `GET /profiles/me`
+- `PATCH /profiles/me`
+- `POST /profiles/me/roles` with `{ "role": "is_host" }` or `{ "role": "is_driver" }`
+- `POST /chargers` (host only)
+- `GET /chargers/mine` (host only)
+- `GET /chargers/mine/{id}` (host only)
+- `PATCH /chargers/mine/{id}` (host only)
+- `POST /chargers/mine/{id}/deactivate` (host only)
+
+There is intentionally no public charger discovery endpoint yet. A charger's exact address, exact coordinates, and access instructions are only returned to its owning host.
+
+## Test
+
+```powershell
+python -m pytest
+```
+
+Database ownership tests are skipped unless `TEST_DATABASE_URL` is set. It must point to a dedicated scratch database, never the production Supabase project. The tests create isolated schemas, apply the schema migrations within those schemas, and drop the schemas afterward.
+
+```powershell
+# Unit tests only; database tests are skipped
+python -m pytest
+
+# Include database ownership tests against a disposable scratch database
+$env:TEST_DATABASE_URL = "postgresql://..."
+python -m pytest
+Remove-Item Env:TEST_DATABASE_URL
+```
