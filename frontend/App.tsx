@@ -1,36 +1,102 @@
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
-  SafeAreaView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
+import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { ApiError } from './src/lib/api';
-import { getProfile, Profile, ProfileResult, setRole } from './src/lib/profile';
+import { getProfile, Profile, ProfileResult } from './src/lib/profile';
 import { supabase } from './src/lib/supabase';
 import { SimulationBanner } from './src/components/SimulationBanner';
 
 type AuthMode = 'login' | 'signup';
 type AuthState = 'loading' | 'signedOut' | 'signedIn';
 
-export default function App() {
-  const [authState, setAuthState] = useState<AuthState>('loading');
-  const [profileState, setProfileState] = useState<ProfileResult | null>(null);
+const PROFILE_AUTH_RETRY_LIMIT = 3;
+const PROFILE_AUTH_RETRY_DELAY_MS = 1000;
 
-  const loadProfile = async () => {
-    setProfileState(null);
+function wait(milliseconds: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, milliseconds));
+}
+
+export default function App() {
+  return (
+    <SafeAreaProvider>
+      <AppContent />
+    </SafeAreaProvider>
+  );
+}
+
+function AppContent() {
+  const [authState, setAuthState] = useState<AuthState>('loading');
+  const [profileState, setProfileState] = useState<(ProfileResult & { loading: boolean }) | null>(null);
+  const sessionRestored = useRef(false);
+
+  const loadProfile = async (session?: { access_token?: string } | null) => {
+    if (!session?.access_token) {
+      setProfileState(null);
+      setProfileError(null);
+      return;
+    }
+
+    setProfileState((current) => ({
+      profile: current?.profile ?? null,
+      profileNotReady: false,
+      loading: true,
+    }));
     setProfileError(null);
     try {
-      setProfileState(await getProfile());
+      let result: ProfileResult;
+      try {
+        result = await getProfile();
+      } catch (error) {
+        if (!(error instanceof ApiError) || error.status !== 401) {
+          throw error;
+        }
+
+        for (let attempt = 0; attempt < PROFILE_AUTH_RETRY_LIMIT; attempt += 1) {
+          await wait(PROFILE_AUTH_RETRY_DELAY_MS);
+          const {
+            data: { session: refreshedSession },
+          } = await supabase.auth.getSession();
+          if (!refreshedSession?.access_token) {
+            continue;
+          }
+
+          try {
+            result = await getProfile();
+            setProfileState({ ...result, loading: false });
+            return;
+          } catch (retryError) {
+            if (
+              !(retryError instanceof ApiError) ||
+              retryError.status !== 401
+            ) {
+              throw retryError;
+            }
+          }
+        }
+
+        setProfileState((current) => ({
+          profile: current?.profile ?? null,
+          profileNotReady: false,
+          loading: true,
+        }));
+        return;
+      }
+
+      setProfileState({ ...result, loading: false });
     } catch (error) {
       setProfileState({
         profile: null,
         profileNotReady: false,
+        loading: false,
       });
       if (error instanceof ApiError) {
         setProfileError(error.detail);
@@ -46,17 +112,18 @@ export default function App() {
     let mounted = true;
     supabase.auth.getSession().then(({ data: { session } }) => {
       if (!mounted) return;
+      sessionRestored.current = true;
       setAuthState(session ? 'signedIn' : 'signedOut');
-      if (session) {
-        void loadProfile();
+      if (session?.access_token) {
+        void loadProfile(session);
       }
     });
 
     const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!mounted) return;
+      if (!mounted || !sessionRestored.current) return;
       setAuthState(session ? 'signedIn' : 'signedOut');
-      if (session) {
-        void loadProfile();
+      if (session?.access_token) {
+        void loadProfile(session);
       } else {
         setProfileState(null);
         setProfileError(null);
@@ -73,6 +140,16 @@ export default function App() {
     await supabase.auth.signOut();
   };
 
+  const retryProfile = async () => {
+    if (authState !== 'signedIn') return;
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (session?.access_token) {
+      await loadProfile(session);
+    }
+  };
+
   if (authState === 'loading') {
     return <LoadingScreen />;
   }
@@ -85,7 +162,7 @@ export default function App() {
     <RoleRouter
       profileError={profileError}
       profileState={profileState}
-      onRetry={() => void loadProfile()}
+      onRetry={() => void retryProfile()}
       onSignOut={signOut}
     />
   );
@@ -150,10 +227,14 @@ function RoleRouter({
   onSignOut,
 }: {
   profileError: string | null;
-  profileState: ProfileResult | null;
+  profileState: (ProfileResult & { loading: boolean }) | null;
   onRetry: () => void;
   onSignOut: () => Promise<void>;
 }) {
+  if (!profileState || profileState.loading) {
+    return <LoadingScreen label="Loading your profile..." />;
+  }
+
   if (profileError) {
     return (
       <MessageScreen
@@ -161,26 +242,31 @@ function RoleRouter({
         actionLabel="Try again"
         onAction={onRetry}
         onSignOut={onSignOut}
+        title="Unable to load your profile"
       />
     );
   }
 
-  if (!profileState) {
-    return <LoadingScreen label="Loading your profile..." />;
-  }
-
-  if (profileState.profileNotReady || !profileState.profile) {
+  if (
+    profileState.profile === null &&
+    profileState.profileNotReady &&
+    !profileState.loading
+  ) {
     return (
       <MessageScreen
         message="Your profile is not ready yet. Please try again."
         actionLabel="Retry profile"
         onAction={onRetry}
         onSignOut={onSignOut}
+        title="Almost ready"
       />
     );
   }
 
   const { profile } = profileState;
+  if (profile === null) {
+    return <LoadingScreen label="Loading your profile..." />;
+  }
   if (profile.is_driver && profile.is_host) {
     return <RoleSwitcher profile={profile} onSignOut={onSignOut} />;
   }
@@ -240,15 +326,17 @@ function MessageScreen({
   actionLabel,
   onAction,
   onSignOut,
+  title = 'Unable to continue',
 }: {
   message: string;
   actionLabel: string;
   onAction: () => void;
   onSignOut: () => Promise<void>;
+  title?: string;
 }) {
   return (
     <Screen>
-      <Text style={styles.title}>Almost ready</Text>
+      <Text style={styles.title}>{title}</Text>
       <Text style={styles.subtitle}>{message}</Text>
       <PrimaryButton label={actionLabel} onPress={onAction} />
       <SecondaryButton label="Sign out" onPress={() => void onSignOut()} />
