@@ -1,4 +1,5 @@
 import * as Location from 'expo-location';
+import { Link } from 'expo-router';
 import { useEffect, useState } from 'react';
 import {
   ActivityIndicator,
@@ -16,6 +17,7 @@ import {
   NearbySearchParams,
   searchNearby,
 } from '../../src/lib/discovery';
+import { messageFromError } from '../../src/lib/errors';
 import { resolveSearchOrigin } from '../../src/lib/location';
 import { defaultWindow } from '../../src/lib/time';
 import { SimulationBanner } from '../../src/components/SimulationBanner';
@@ -126,11 +128,7 @@ export default function SearchScreen() {
 
       setResults(await searchNearby(params));
     } catch (searchError) {
-      setError(
-        searchError instanceof ApiError
-          ? searchError.detail
-          : 'Unable to search for nearby chargers.',
-      );
+      setError(messageFromError(searchError));
     } finally {
       setLoading(false);
     }
@@ -234,7 +232,19 @@ export default function SearchScreen() {
             <Text style={styles.subtitle}>No chargers found</Text>
           ) : (
             results.results.map((result) => (
-              <View key={result.charger.id} style={styles.card}>
+              <Link
+                key={result.charger.id}
+                href={{
+                  pathname: '/charger/[id]',
+                  params: {
+                    id: result.charger.id,
+                    start_time: window.start_time,
+                    end_time: window.end_time,
+                  },
+                }}
+                style={styles.cardLink}
+              >
+                <View style={styles.card}>
                 <Text style={styles.cardTitle}>{result.charger.title}</Text>
                 <Text style={styles.detail}>
                   {result.distance_km.toFixed(1)} km away
@@ -250,7 +260,8 @@ export default function SearchScreen() {
                     • {reason}
                   </Text>
                 ))}
-              </View>
+                </View>
+              </Link>
             ))
           )}
         </View>
@@ -277,6 +288,7 @@ const styles = StyleSheet.create({
   error: { color: '#b42318', marginTop: 16 },
   results: { marginTop: 24 },
   card: { backgroundColor: '#fff', borderColor: '#ccd6e0', borderRadius: 8, borderWidth: 1, marginBottom: 12, padding: 16 },
+  cardLink: { marginBottom: 12 },
   cardTitle: { color: '#12304a', fontSize: 20, fontWeight: '700', marginBottom: 8 },
   detail: { color: '#526273', marginBottom: 6 },
   price: { color: '#12304a', fontSize: 16, fontWeight: '700', marginBottom: 6 },

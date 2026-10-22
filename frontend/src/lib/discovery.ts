@@ -1,5 +1,6 @@
 import { apiFetch, ApiError } from './api';
 import { buildQuery } from './query';
+import { validateTimezoneAwareWindow } from './validation';
 
 export type NearbySearchParams = {
   lat: number;
@@ -42,22 +43,8 @@ export type NearbySearchResponse = {
   excluded?: Array<{ charger_id: string; reasons: string[] }>;
 };
 
-const TIMEZONE_SUFFIX = /(Z|[+-]\d{2}:\d{2})$/i;
-
 function invalidSearch(detail: string): never {
   throw new ApiError(422, detail);
-}
-
-function validateTimezoneAwareDate(value: string, field: string): number {
-  if (!TIMEZONE_SUFFIX.test(value)) {
-    return invalidSearch(`${field} must include an explicit timezone`);
-  }
-
-  const timestamp = Date.parse(value);
-  if (Number.isNaN(timestamp)) {
-    return invalidSearch(`${field} must be a valid date`);
-  }
-  return timestamp;
 }
 
 export async function searchNearby(
@@ -90,11 +77,7 @@ export async function searchNearby(
     invalidSearch('max_price must be non-negative');
   }
 
-  const start = validateTimezoneAwareDate(params.start_time, 'start_time');
-  const end = validateTimezoneAwareDate(params.end_time, 'end_time');
-  if (end <= start) {
-    invalidSearch('end_time must be after start_time');
-  }
+  validateTimezoneAwareWindow(params.start_time, params.end_time);
 
   return apiFetch<NearbySearchResponse>(
     `/chargers/nearby${buildQuery(params)}`,
