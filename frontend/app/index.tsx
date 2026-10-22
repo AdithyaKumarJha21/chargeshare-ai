@@ -1,7 +1,10 @@
+import { useRouter } from 'expo-router';
+
 import { useAppContext, HomeScreen, LoadingScreen, MessageScreen, RoleSwitcher } from './_layout';
 
 export default function Index() {
   const { profileError, profileState, retryProfile, signOut } = useAppContext();
+  const router = useRouter();
 
   if (!profileState || profileState.loading) {
     return <LoadingScreen label="Loading your profile..." />;
@@ -39,7 +42,14 @@ export default function Index() {
     return <RoleSwitcher profile={profile} onSignOut={signOut} />;
   }
   if (profile.is_driver) {
-    return <HomeScreen role="Driver" profile={profile} onSignOut={signOut} />;
+    return (
+      <HomeScreen
+        role="Driver"
+        profile={profile}
+        onFindChargers={() => router.push('/search')}
+        onSignOut={signOut}
+      />
+    );
   }
   if (profile.is_host) {
     return <HomeScreen role="Host" profile={profile} onSignOut={signOut} />;

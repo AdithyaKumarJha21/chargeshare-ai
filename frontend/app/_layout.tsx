@@ -251,15 +251,20 @@ export function LoadingScreen({ label = 'Loading...' }: { label?: string }) {
 export function HomeScreen({
   role,
   profile,
+  onFindChargers,
   onSignOut,
 }: {
   role: 'Driver' | 'Host';
   profile: Profile;
+  onFindChargers?: () => void;
   onSignOut: () => Promise<void>;
 }) {
   return (
     <Screen>
       <SimulationBanner />
+      {onFindChargers && (
+        <PrimaryButton label="Find chargers" onPress={onFindChargers} />
+      )}
       <Text style={styles.title}>{role} home</Text>
       <Text style={styles.subtitle}>Hello, {profile.name}. This workspace is ready for the next phase.</Text>
       <Text style={styles.placeholder}>Booking, search, and host screens will be added next.</Text>
