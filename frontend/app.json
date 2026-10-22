@@ -22,7 +22,15 @@
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-      "expo-status-bar"
-    ]
+      "expo-status-bar",
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "ChargeShare uses your location to find nearby chargers."
+        }
+      ]
+    ],
+    "scheme": "chargeshare"
   }
 }

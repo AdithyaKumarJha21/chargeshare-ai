@@ -24,7 +24,7 @@ When using a phone, set `EXPO_PUBLIC_API_URL` to the backend computer's Wi-Fi/LA
 
 ## Navigation
 
-The app uses a small in-app role router rather than Expo Router or React Navigation for this initial auth-only phase. After login it loads `GET /profiles/me`:
+The app uses Expo Router. The root layout restores the Supabase session and loads `GET /profiles/me`; the index route then shows:
 
 - driver-only profiles see the driver placeholder
 - host-only profiles see the host placeholder
@@ -37,8 +37,7 @@ Every placeholder home includes the simulation banner:
 
 ## Verification
 
-Jest is intentionally not added to keep the Expo dependency set minimal. `tests/smoke-tests.ts` contains plain TypeScript assertions for the banner text; the API client's typed error and authorization contract are verified by TypeScript compilation and code review. Run:
-
 ```powershell
 npx tsc --noEmit
+npm test
 ```

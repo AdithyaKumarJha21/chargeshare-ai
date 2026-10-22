@@ -1,5 +1,6 @@
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useRef, useState } from 'react';
+import { Slot } from 'expo-router';
+import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -10,13 +11,32 @@ import {
 } from 'react-native';
 import { SafeAreaView, SafeAreaProvider } from 'react-native-safe-area-context';
 
-import { ApiError } from './src/lib/api';
-import { getProfile, Profile, ProfileResult } from './src/lib/profile';
-import { supabase } from './src/lib/supabase';
-import { SimulationBanner } from './src/components/SimulationBanner';
+import { ApiError } from '../src/lib/api';
+import { getProfile, Profile, ProfileResult } from '../src/lib/profile';
+import { supabase } from '../src/lib/supabase';
+import { SimulationBanner } from '../src/components/SimulationBanner';
 
 type AuthMode = 'login' | 'signup';
 type AuthState = 'loading' | 'signedOut' | 'signedIn';
+export type ProfileState = (ProfileResult & { loading: boolean }) | null;
+
+type AppContextValue = {
+  authState: AuthState;
+  profileError: string | null;
+  profileState: ProfileState;
+  retryProfile: () => Promise<void>;
+  signOut: () => Promise<void>;
+};
+
+export const AppContext = createContext<AppContextValue | null>(null);
+
+export function useAppContext(): AppContextValue {
+  const context = useContext(AppContext);
+  if (!context) {
+    throw new Error('useAppContext must be used inside the app layout');
+  }
+  return context;
+}
 
 const PROFILE_AUTH_RETRY_LIMIT = 3;
 const PROFILE_AUTH_RETRY_DELAY_MS = 1000;
@@ -25,7 +45,7 @@ function wait(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-export default function App() {
+export default function RootLayout() {
   return (
     <SafeAreaProvider>
       <AppContent />
@@ -35,7 +55,8 @@ export default function App() {
 
 function AppContent() {
   const [authState, setAuthState] = useState<AuthState>('loading');
-  const [profileState, setProfileState] = useState<(ProfileResult & { loading: boolean }) | null>(null);
+  const [profileState, setProfileState] = useState<ProfileState>(null);
+  const [profileError, setProfileError] = useState<string | null>(null);
   const sessionRestored = useRef(false);
 
   const loadProfile = async (session?: { access_token?: string } | null) => {
@@ -74,10 +95,7 @@ function AppContent() {
             setProfileState({ ...result, loading: false });
             return;
           } catch (retryError) {
-            if (
-              !(retryError instanceof ApiError) ||
-              retryError.status !== 401
-            ) {
+            if (!(retryError instanceof ApiError) || retryError.status !== 401) {
               throw retryError;
             }
           }
@@ -98,15 +116,11 @@ function AppContent() {
         profileNotReady: false,
         loading: false,
       });
-      if (error instanceof ApiError) {
-        setProfileError(error.detail);
-      } else {
-        setProfileError('Unable to load your profile.');
-      }
+      setProfileError(
+        error instanceof ApiError ? error.detail : 'Unable to load your profile.',
+      );
     }
   };
-
-  const [profileError, setProfileError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -150,21 +164,18 @@ function AppContent() {
     }
   };
 
-  if (authState === 'loading') {
-    return <LoadingScreen />;
-  }
-
-  if (authState === 'signedOut') {
-    return <AuthScreen />;
-  }
+  const contextValue = { authState, profileError, profileState, retryProfile, signOut };
 
   return (
-    <RoleRouter
-      profileError={profileError}
-      profileState={profileState}
-      onRetry={() => void retryProfile()}
-      onSignOut={signOut}
-    />
+    <AppContext.Provider value={contextValue}>
+      {authState === 'loading' ? (
+        <LoadingScreen />
+      ) : authState === 'signedOut' ? (
+        <AuthScreen />
+      ) : (
+        <Slot />
+      )}
+    </AppContext.Provider>
   );
 }
 
@@ -194,134 +205,18 @@ function AuthScreen() {
     <Screen>
       <Text style={styles.title}>ChargeShare AI</Text>
       <Text style={styles.subtitle}>{mode === 'login' ? 'Welcome back' : 'Create your account'}</Text>
-      <TextInput
-        autoCapitalize="none"
-        keyboardType="email-address"
-        onChangeText={setEmail}
-        placeholder="Email"
-        style={styles.input}
-        value={email}
-      />
-      <TextInput
-        onChangeText={setPassword}
-        placeholder="Password"
-        secureTextEntry
-        style={styles.input}
-        value={password}
-      />
+      <TextInput autoCapitalize="none" keyboardType="email-address" onChangeText={setEmail} placeholder="Email" style={styles.input} value={email} />
+      <TextInput onChangeText={setPassword} placeholder="Password" secureTextEntry style={styles.input} value={password} />
       {message && <Text style={styles.error}>{message}</Text>}
       <PrimaryButton disabled={busy} label={busy ? 'Please wait...' : mode === 'login' ? 'Log in' : 'Sign up'} onPress={submit} />
       <Pressable onPress={() => setMode(mode === 'login' ? 'signup' : 'login')}>
-        <Text style={styles.link}>
-          {mode === 'login' ? 'Need an account? Sign up' : 'Already have an account? Log in'}
-        </Text>
+        <Text style={styles.link}>{mode === 'login' ? 'Need an account? Sign up' : 'Already have an account? Log in'}</Text>
       </Pressable>
     </Screen>
   );
 }
 
-function RoleRouter({
-  profileError,
-  profileState,
-  onRetry,
-  onSignOut,
-}: {
-  profileError: string | null;
-  profileState: (ProfileResult & { loading: boolean }) | null;
-  onRetry: () => void;
-  onSignOut: () => Promise<void>;
-}) {
-  if (!profileState || profileState.loading) {
-    return <LoadingScreen label="Loading your profile..." />;
-  }
-
-  if (profileError) {
-    return (
-      <MessageScreen
-        message={profileError}
-        actionLabel="Try again"
-        onAction={onRetry}
-        onSignOut={onSignOut}
-        title="Unable to load your profile"
-      />
-    );
-  }
-
-  if (
-    profileState.profile === null &&
-    profileState.profileNotReady &&
-    !profileState.loading
-  ) {
-    return (
-      <MessageScreen
-        message="Your profile is not ready yet. Please try again."
-        actionLabel="Retry profile"
-        onAction={onRetry}
-        onSignOut={onSignOut}
-        title="Almost ready"
-      />
-    );
-  }
-
-  const { profile } = profileState;
-  if (profile === null) {
-    return <LoadingScreen label="Loading your profile..." />;
-  }
-  if (profile.is_driver && profile.is_host) {
-    return <RoleSwitcher profile={profile} onSignOut={onSignOut} />;
-  }
-  if (profile.is_driver) {
-    return <HomeScreen role="Driver" profile={profile} onSignOut={onSignOut} />;
-  }
-  if (profile.is_host) {
-    return <HomeScreen role="Host" profile={profile} onSignOut={onSignOut} />;
-  }
-  return (
-    <MessageScreen
-      message="Your account has no active role. Choose a role to continue."
-      actionLabel="Enable driver role"
-      onAction={() => undefined}
-      onSignOut={onSignOut}
-    />
-  );
-}
-
-function RoleSwitcher({ profile, onSignOut }: { profile: Profile; onSignOut: () => Promise<void> }) {
-  const [selectedRole, setSelectedRole] = useState<'Driver' | 'Host'>('Driver');
-  return (
-    <Screen>
-      <Text style={styles.title}>Choose a workspace</Text>
-      <Text style={styles.subtitle}>You can switch roles at any time.</Text>
-      <View style={styles.row}>
-        <PrimaryButton label="Driver" onPress={() => setSelectedRole('Driver')} />
-        <PrimaryButton label="Host" onPress={() => setSelectedRole('Host')} />
-      </View>
-      <HomeScreen role={selectedRole} profile={profile} onSignOut={onSignOut} />
-    </Screen>
-  );
-}
-
-function HomeScreen({
-  role,
-  profile,
-  onSignOut,
-}: {
-  role: 'Driver' | 'Host';
-  profile: Profile;
-  onSignOut: () => Promise<void>;
-}) {
-  return (
-    <Screen>
-      <SimulationBanner />
-      <Text style={styles.title}>{role} home</Text>
-      <Text style={styles.subtitle}>Hello, {profile.name}. This workspace is ready for the next phase.</Text>
-      <Text style={styles.placeholder}>Booking, search, and host screens will be added next.</Text>
-      <SecondaryButton label="Sign out" onPress={() => void onSignOut()} />
-    </Screen>
-  );
-}
-
-function MessageScreen({
+export function MessageScreen({
   message,
   actionLabel,
   onAction,
@@ -344,7 +239,7 @@ function MessageScreen({
   );
 }
 
-function LoadingScreen({ label = 'Loading...' }: { label?: string }) {
+export function LoadingScreen({ label = 'Loading...' }: { label?: string }) {
   return (
     <Screen>
       <ActivityIndicator size="large" color="#1261a0" />
@@ -353,7 +248,42 @@ function LoadingScreen({ label = 'Loading...' }: { label?: string }) {
   );
 }
 
-function Screen({ children }: { children: React.ReactNode }) {
+export function HomeScreen({
+  role,
+  profile,
+  onSignOut,
+}: {
+  role: 'Driver' | 'Host';
+  profile: Profile;
+  onSignOut: () => Promise<void>;
+}) {
+  return (
+    <Screen>
+      <SimulationBanner />
+      <Text style={styles.title}>{role} home</Text>
+      <Text style={styles.subtitle}>Hello, {profile.name}. This workspace is ready for the next phase.</Text>
+      <Text style={styles.placeholder}>Booking, search, and host screens will be added next.</Text>
+      <SecondaryButton label="Sign out" onPress={() => void onSignOut()} />
+    </Screen>
+  );
+}
+
+export function RoleSwitcher({ profile, onSignOut }: { profile: Profile; onSignOut: () => Promise<void> }) {
+  const [selectedRole, setSelectedRole] = useState<'Driver' | 'Host'>('Driver');
+  return (
+    <Screen>
+      <Text style={styles.title}>Choose a workspace</Text>
+      <Text style={styles.subtitle}>You can switch roles at any time.</Text>
+      <View style={styles.row}>
+        <PrimaryButton label="Driver" onPress={() => setSelectedRole('Driver')} />
+        <PrimaryButton label="Host" onPress={() => setSelectedRole('Host')} />
+      </View>
+      <HomeScreen role={selectedRole} profile={profile} onSignOut={onSignOut} />
+    </Screen>
+  );
+}
+
+export function Screen({ children }: { children: React.ReactNode }) {
   return (
     <SafeAreaView style={styles.safeArea}>
       <StatusBar style="dark" />
@@ -362,7 +292,7 @@ function Screen({ children }: { children: React.ReactNode }) {
   );
 }
 
-function PrimaryButton({ label, onPress, disabled = false }: { label: string; onPress: () => void; disabled?: boolean }) {
+export function PrimaryButton({ label, onPress, disabled = false }: { label: string; onPress: () => void; disabled?: boolean }) {
   return (
     <Pressable disabled={disabled} onPress={onPress} style={[styles.button, disabled && styles.disabled]}>
       <Text style={styles.buttonText}>{label}</Text>
@@ -370,7 +300,7 @@ function PrimaryButton({ label, onPress, disabled = false }: { label: string; on
   );
 }
 
-function SecondaryButton({ label, onPress }: { label: string; onPress: () => void }) {
+export function SecondaryButton({ label, onPress }: { label: string; onPress: () => void }) {
   return (
     <Pressable onPress={onPress} style={styles.secondaryButton}>
       <Text style={styles.secondaryButtonText}>{label}</Text>
