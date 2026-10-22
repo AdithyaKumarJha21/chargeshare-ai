@@ -24,3 +24,13 @@ class SlotRead(BaseModel):
     start_time: datetime
     end_time: datetime
     created_at: datetime
+
+
+class AvailabilitySlotRead(BaseModel):
+    start_time: datetime
+    end_time: datetime
+
+
+class AvailabilityResponse(BaseModel):
+    charger_id: UUID
+    slots: list[AvailabilitySlotRead]

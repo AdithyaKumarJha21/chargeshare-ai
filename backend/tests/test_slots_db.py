@@ -13,6 +13,7 @@ from app.repositories.availability import (
     SlotBookingConflictError,
     SlotNotFoundError,
 )
+from app.repositories.bookings import BookingRepository
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
 pytestmark = pytest.mark.skipif(
@@ -110,3 +111,37 @@ def test_deleting_slot_that_covers_confirmed_booking_is_rejected(database):
     ))
     with pytest.raises(SlotBookingConflictError):
         AvailabilityRepository(connection, schema).delete(charger, slot, host_a)
+
+
+def test_inactive_charger_slots_are_not_driver_visible(database):
+    connection, schema, host_a, _, driver, charger, slot, start = seed(database)
+    repository = AvailabilityRepository(connection, schema)
+    connection.execute(sql.SQL("update {} set status = 'inactive' where id = %s").format(
+        table(schema, "chargers")
+    ), (charger,))
+    assert repository.list_public(
+        charger, start, start + timedelta(hours=1)
+    ) is None
+
+
+def test_booking_access_is_driver_only_and_confirmed_only(database):
+    connection, schema, host_a, _, driver, charger, _, start = seed(database)
+    vehicle = connection.execute(sql.SQL("""
+        insert into {} (user_id, vehicle_model, connector_type)
+        values (%s, 'Access EV', 'type2') returning id
+    """).format(table(schema, "vehicles")), (driver,)).fetchone()["id"]
+    booking = connection.execute(sql.SQL("""
+        insert into {} (driver_id, charger_id, vehicle_id, start_time, end_time, status)
+        values (%s, %s, %s, %s, %s, %s) returning id
+    """).format(table(schema, "bookings")), (
+        driver, charger, vehicle, start, start + timedelta(hours=1), "pending"
+    )).fetchone()["id"]
+    repository = BookingRepository(connection, schema)
+    assert repository.get_access(booking, driver) is None
+    connection.execute(sql.SQL("update {} set status = 'confirmed' where id = %s").format(
+        table(schema, "bookings")
+    ), (booking,))
+    access = repository.get_access(booking, driver)
+    assert access["status"] == "confirmed"
+    assert access["private_address"] == "Private"
+    assert repository.get_access(booking, host_a) is None

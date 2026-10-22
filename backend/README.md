@@ -35,9 +35,12 @@ Binding to `0.0.0.0` lets a phone on the same Wi-Fi network reach the backend.
 - `PATCH /chargers/mine/{id}` (host only)
 - `POST /chargers/mine/{id}/deactivate` (host only)
 - `GET /chargers/nearby` (authenticated driver discovery; public listing fields only)
+- `GET /chargers/{id}` (authenticated driver; active public charger fields only)
+- `GET /chargers/{id}/availability?start_time=...&end_time=...` (authenticated driver; overlapping public slots)
 - `POST /bookings` (authenticated driver; simulated booking)
 - `GET /bookings/mine` (authenticated driver)
 - `POST /bookings/{id}/cancel` (booking driver)
+- `GET /bookings/{id}/access` (booking driver; confirmed or completed bookings only)
 - `GET /host/bookings` (authenticated host)
 - `POST /host/bookings/{id}/accept` and `/reject` (booking host)
 - `POST /bookings/{id}/session/start` (booking driver; simulated session)
@@ -57,6 +60,8 @@ Binding to `0.0.0.0` lets a phone on the same Wi-Fi network reach the backend.
 - `DELETE /chargers/mine/{id}/slots/{slot_id}` (host only)
 
 There is intentionally no unauthenticated public charger listing endpoint. A charger's exact address, exact coordinates, and access instructions are only returned to its owning host.
+
+Drivers may retrieve exact address, exact coordinates, and access instructions only through the booking access route, and only for their own confirmed or completed booking. Other users and all pending, cancelled, or rejected bookings receive 404.
 
 `GET /chargers/nearby` requires timezone-aware `start_time` and `end_time` query parameters. It reads only `chargers_public`, applies hard compatibility filters before ranking, and never returns exact location or access details. A charger is shown as available only when a host slot fully covers that window and no pending or confirmed booking overlaps it. Ranking is explainable and uses `0.35 x distance + 0.25 x availability + 0.20 x price + 0.20 x power`, after each component is normalized to `[0, 1]`.
 

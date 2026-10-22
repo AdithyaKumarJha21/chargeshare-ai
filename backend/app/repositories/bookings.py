@@ -135,6 +135,24 @@ class BookingRepository:
             (booking_id, host_id),
         ).fetchone()
 
+    def get_access(self, booking_id: UUID, driver_id: str) -> dict | None:
+        return self.connection.execute(
+            sql.SQL("""
+                select b.id as booking_id, b.status,
+                       c.private_address, c.exact_latitude,
+                       c.exact_longitude, c.access_instructions
+                from {bookings} b
+                join {chargers} c on c.id = b.charger_id
+                where b.id = %s
+                  and b.driver_id = %s
+                  and b.status in ('confirmed', 'completed')
+            """).format(
+                bookings=self._table("bookings"),
+                chargers=self._table("chargers"),
+            ),
+            (booking_id, driver_id),
+        ).fetchone()
+
     def transition_booking(
         self,
         booking_id: UUID,

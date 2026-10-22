@@ -6,7 +6,12 @@ from fastapi import APIRouter, Depends, HTTPException, status
 from app.auth import AuthenticatedUser, get_current_user
 from app.db import get_db_connection
 from app.repositories.chargers import ChargerRepository
-from app.schemas.chargers import ChargerCreate, ChargerOwnerRead, ChargerUpdate
+from app.schemas.chargers import (
+    ChargerCreate,
+    ChargerOwnerRead,
+    ChargerPublicRead,
+    ChargerUpdate,
+)
 
 router = APIRouter(prefix="/chargers", tags=["chargers"])
 

@@ -1,3 +1,4 @@
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -12,6 +13,7 @@ from app.repositories.availability import (
     SlotOverlapError,
 )
 from app.schemas.availability import SlotCreate, SlotRead
+from app.schemas.availability import AvailabilityResponse
 from app.services.availability import AvailabilityService
 
 router = APIRouter(tags=["availability"])
@@ -35,6 +37,45 @@ def require_host(
 HostContext = Annotated[
     tuple[AuthenticatedUser, AvailabilityRepository], Depends(require_host)
 ]
+
+
+def require_driver(
+    current_user: AuthenticatedUser = Depends(get_current_user),
+    repository: AvailabilityRepository = Depends(get_availability_repository),
+) -> tuple[AuthenticatedUser, AvailabilityRepository]:
+    if not repository.is_driver(current_user.user_id):
+        raise HTTPException(status_code=403, detail="Driver role is required")
+    return current_user, repository
+
+
+@router.get(
+    "/chargers/{charger_id}/availability",
+    response_model=AvailabilityResponse,
+)
+def list_public_slots(
+    charger_id: UUID,
+    start_time: datetime,
+    end_time: datetime,
+    context: Annotated[
+        tuple[AuthenticatedUser, AvailabilityRepository], Depends(require_driver)
+    ],
+) -> dict:
+    if (
+        start_time.tzinfo is None
+        or start_time.utcoffset() is None
+        or end_time.tzinfo is None
+        or end_time.utcoffset() is None
+        or end_time <= start_time
+    ):
+        raise HTTPException(
+            status_code=422,
+            detail="start_time and end_time must be timezone-aware and end_time must be after start_time",
+        )
+    _, repository = context
+    slots = repository.list_public(charger_id, start_time, end_time)
+    if slots is None:
+        raise HTTPException(status_code=404, detail="Charger not found")
+    return {"charger_id": charger_id, "slots": slots}
 
 
 @router.post(

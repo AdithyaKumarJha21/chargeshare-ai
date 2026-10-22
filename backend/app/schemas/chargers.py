@@ -69,6 +69,7 @@ class ChargerOwnerRead(BaseModel):
 
 
 class ChargerPublicRead(BaseModel):
+    id: UUID
     public_latitude: float
     public_longitude: float
     title: str

@@ -16,6 +16,27 @@ class DiscoveryRepository:
     def _table(self, table_name: str) -> sql.Identifier:
         return sql.Identifier(self.schema, table_name)
 
+    def is_driver(self, user_id: str) -> bool:
+        row = self.connection.execute(
+            sql.SQL("select is_driver from {} where id = %s").format(
+                self._table("profiles")
+            ),
+            (user_id,),
+        ).fetchone()
+        return bool(row and row["is_driver"])
+
+    def get_public(self, charger_id) -> dict | None:
+        return self.connection.execute(
+            sql.SQL("""
+                select id, title, description, public_latitude, public_longitude,
+                       connector_type, power_kw, price_per_hour, currency,
+                       verification_status, 'active' as status
+                from {}
+                where id = %s
+            """).format(self._table("chargers_public")),
+            (charger_id,),
+        ).fetchone()
+
     def search(self, request: SearchRequest) -> list[CandidateCharger]:
         latitude_delta = request.radius_km / 111.0
         longitude_delta = request.radius_km / max(111.0 * abs(cos(radians(request.lat))), 0.01)

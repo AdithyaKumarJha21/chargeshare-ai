@@ -11,6 +11,7 @@ from app.repositories.bookings import (
     BookingRepository,
 )
 from app.schemas.bookings import BookingCreate, BookingRead
+from app.schemas.access import BookingAccessRead
 from app.pricing import CancellationNotAllowedError, InvalidDurationError
 from app.services.bookings import (
     BookingConflictError,
@@ -71,6 +72,18 @@ def create_booking(
         InvalidDurationError,
     ) as error:
         raise _handle_service_error(error) from error
+
+
+@router.get("/bookings/{booking_id}/access", response_model=BookingAccessRead)
+def get_booking_access(
+    booking_id: UUID,
+    service: BookingServiceDependency,
+    current_user: AuthenticatedUser = Depends(get_current_user),
+) -> dict:
+    access = service.repository.get_access(booking_id, current_user.user_id)
+    if access is None:
+        raise _not_found()
+    return {**access, "simulated": False}
 
 
 @router.get("/bookings/mine", response_model=list[BookingRead])

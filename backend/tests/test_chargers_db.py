@@ -10,6 +10,7 @@ from psycopg import sql
 from psycopg.rows import dict_row
 
 from app.repositories.chargers import ChargerRepository
+from app.repositories.discovery import DiscoveryRepository
 from app.routes.chargers import _round_public_coordinate
 
 TEST_DATABASE_URL = os.getenv("TEST_DATABASE_URL")
@@ -178,3 +179,12 @@ def test_repository_enforces_host_role_and_ownership_in_sql(database_repository)
     deactivated = repository.deactivate_owned(charger_id, host_a)
     assert deactivated is not None
     assert deactivated["status"] == "inactive"
+
+
+def test_inactive_charger_is_not_publicly_readable(database_repository):
+    connection, repository, app_schema, auth_schema = database_repository
+    host_a, _, _ = _seed_profiles(connection, app_schema, auth_schema)
+    charger = repository.create(host_a, _charger_values())
+    charger_id = charger["id"]
+    repository.deactivate_owned(charger_id, host_a)
+    assert DiscoveryRepository(connection, schema=app_schema).get_public(charger_id) is None

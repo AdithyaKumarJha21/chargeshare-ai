@@ -35,6 +35,41 @@ class AvailabilityRepository:
         ).fetchone()
         return bool(row and row["is_host"])
 
+    def is_driver(self, user_id: str) -> bool:
+        row = self.connection.execute(
+            sql.SQL("select is_driver from {} where id = %s").format(
+                self._table("profiles")
+            ),
+            (user_id,),
+        ).fetchone()
+        return bool(row and row["is_driver"])
+
+    def list_public(self, charger_id: UUID, start_time, end_time) -> list[dict] | None:
+        charger = self.connection.execute(
+            sql.SQL("select 1 from {} where id = %s and status = 'active'").format(
+                self._table("chargers")
+            ),
+            (charger_id,),
+        ).fetchone()
+        if charger is None:
+            return None
+        return self.connection.execute(
+            sql.SQL("""
+                select s.start_time, s.end_time
+                from {slots} s
+                join {chargers} c on c.id = s.charger_id
+                where s.charger_id = %s
+                  and c.status = 'active'
+                  and s.start_time < %s
+                  and s.end_time > %s
+                order by s.start_time
+            """).format(
+                slots=self._table("availability_slots"),
+                chargers=self._table("chargers"),
+            ),
+            (charger_id, end_time, start_time),
+        ).fetchall()
+
     def _owned_charger(self, charger_id: UUID, host_id: str) -> bool:
         row = self.connection.execute(
             sql.SQL("""
