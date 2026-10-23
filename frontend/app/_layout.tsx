@@ -252,11 +252,13 @@ export function HomeScreen({
   role,
   profile,
   onFindChargers,
+  onMyBookings,
   onSignOut,
 }: {
   role: 'Driver' | 'Host';
   profile: Profile;
   onFindChargers?: () => void;
+  onMyBookings?: () => void;
   onSignOut: () => Promise<void>;
 }) {
   return (
@@ -264,6 +266,9 @@ export function HomeScreen({
       <SimulationBanner />
       {onFindChargers && (
         <PrimaryButton label="Find chargers" onPress={onFindChargers} />
+      )}
+      {onMyBookings && (
+        <SecondaryButton label="My bookings" onPress={onMyBookings} />
       )}
       <Text style={styles.title}>{role} home</Text>
       <Text style={styles.subtitle}>Hello, {profile.name}. This workspace is ready for the next phase.</Text>

@@ -47,6 +47,7 @@ export default function Index() {
         role="Driver"
         profile={profile}
         onFindChargers={() => router.push('/search')}
+        onMyBookings={() => router.push('/bookings')}
         onSignOut={signOut}
       />
     );

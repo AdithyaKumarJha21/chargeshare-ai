@@ -137,6 +137,9 @@ export default function SearchScreen() {
   return (
     <ScrollView contentContainerStyle={styles.container}>
       <Text style={styles.title}>Find a charger</Text>
+      <Link href="/bookings" style={styles.bookingsLink}>
+        My bookings
+      </Link>
       <Text style={styles.subtitle}>
         Search for available chargers around your location.
       </Text>
@@ -277,6 +280,7 @@ const styles = StyleSheet.create({
   sectionTitle: { color: '#12304a', fontSize: 18, fontWeight: '700', marginBottom: 8, marginTop: 16 },
   status: { color: '#526273', marginBottom: 8 },
   linkButton: { marginBottom: 8 },
+  bookingsLink: { color: '#1261a0', fontWeight: '600', marginBottom: 8 },
   link: { color: '#1261a0', fontWeight: '600' },
   input: { backgroundColor: '#fff', borderColor: '#ccd6e0', borderRadius: 8, borderWidth: 1, marginBottom: 10, padding: 12 },
   connectorRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
