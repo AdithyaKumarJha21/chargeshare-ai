@@ -1,6 +1,6 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { ApiError } from '../../../src/lib/api';
 import { messageFromError } from '../../../src/lib/errors';
@@ -83,54 +83,57 @@ export default function SessionScreen() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Charging session</Text>
-      {access && !session && (
-        <View style={styles.accessBlock}>
-          <Text style={styles.accessTitle}>Shown only to you for this confirmed booking.</Text>
-          <Text style={styles.detail}>{access.private_address}</Text>
-          <Text style={styles.detail}>
-            Exact coordinates: {access.exact_latitude}, {access.exact_longitude}
-          </Text>
-          {access.access_instructions && (
-            <Text style={styles.detail}>{access.access_instructions}</Text>
-          )}
-        </View>
-      )}
-      {session ? (
-        <>
-          <Text style={styles.status}>Status: {session.session_status}</Text>
-          <SimulationBanner />
-          <Text style={styles.simulated}>
-            Simulated energy: {session.simulated_energy_kwh ?? '—'} kWh
-          </Text>
-          <Text style={styles.simulated}>
-            Simulated cost: INR {session.simulated_cost}
-          </Text>
-          {session.session_status === 'running' && (
-            <Pressable
-              disabled={busy}
-              onPress={() => void runSessionAction(finishSession)}
-              style={styles.primaryButton}
-            >
-              <Text style={styles.primaryText}>{busy ? 'Finishing...' : 'Finish session'}</Text>
-            </Pressable>
-          )}
-        </>
-      ) : (
-        <Pressable
-          disabled={busy || access?.status !== 'confirmed'}
-          onPress={() => void runSessionAction(startSession)}
-          style={styles.primaryButton}
-        >
-          <Text style={styles.primaryText}>{busy ? 'Starting...' : 'Start session'}</Text>
-        </Pressable>
-      )}
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        <Text style={styles.title}>Charging session</Text>
+        {access && !session && (
+          <View style={styles.accessBlock}>
+            <Text style={styles.accessTitle}>Shown only to you for this confirmed booking.</Text>
+            <Text style={styles.detail}>{access.private_address}</Text>
+            <Text style={styles.detail}>
+              Exact coordinates: {access.exact_latitude}, {access.exact_longitude}
+            </Text>
+            {access.access_instructions && (
+              <Text style={styles.detail}>{access.access_instructions}</Text>
+            )}
+          </View>
+        )}
+        {session ? (
+          <>
+            <Text style={styles.status}>Status: {session.session_status}</Text>
+            <SimulationBanner />
+            <Text style={styles.simulated}>
+              Simulated energy: {session.simulated_energy_kwh ?? '—'} kWh
+            </Text>
+            <Text style={styles.simulated}>
+              Simulated cost: INR {session.simulated_cost}
+            </Text>
+            {session.session_status === 'running' && (
+              <Pressable
+                disabled={busy}
+                onPress={() => void runSessionAction(finishSession)}
+                style={styles.primaryButton}
+              >
+                <Text style={styles.primaryText}>{busy ? 'Finishing...' : 'Finish session'}</Text>
+              </Pressable>
+            )}
+          </>
+        ) : (
+          <Pressable
+            disabled={busy || access?.status !== 'confirmed'}
+            onPress={() => void runSessionAction(startSession)}
+            style={styles.primaryButton}
+          >
+            <Text style={styles.primaryText}>{busy ? 'Starting...' : 'Start session'}</Text>
+          </Pressable>
+        )}
+      </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { backgroundColor: '#f7f9fc', flex: 1, padding: 24 },
+  container: { backgroundColor: '#f7f9fc', flex: 1 },
+  scrollContent: { flexGrow: 1, padding: 24 },
   title: { color: '#12304a', fontSize: 30, fontWeight: '700', marginBottom: 20 },
   status: { color: '#12304a', fontSize: 18, fontWeight: '700', marginBottom: 14 },
   accessBlock: { backgroundColor: '#fff', borderColor: '#ccd6e0', borderRadius: 8, borderWidth: 1, marginBottom: 18, padding: 16 },
