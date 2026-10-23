@@ -253,12 +253,18 @@ export function HomeScreen({
   profile,
   onFindChargers,
   onMyBookings,
+  onHostListings,
+  onHostBookings,
+  onHostDashboard,
   onSignOut,
 }: {
   role: 'Driver' | 'Host';
   profile: Profile;
   onFindChargers?: () => void;
   onMyBookings?: () => void;
+  onHostListings?: () => void;
+  onHostBookings?: () => void;
+  onHostDashboard?: () => void;
   onSignOut: () => Promise<void>;
 }) {
   return (
@@ -269,6 +275,15 @@ export function HomeScreen({
       )}
       {onMyBookings && (
         <SecondaryButton label="My bookings" onPress={onMyBookings} />
+      )}
+      {onHostListings && (
+        <PrimaryButton label="My chargers" onPress={onHostListings} />
+      )}
+      {onHostBookings && (
+        <SecondaryButton label="Booking requests" onPress={onHostBookings} />
+      )}
+      {onHostDashboard && (
+        <SecondaryButton label="Host dashboard" onPress={onHostDashboard} />
       )}
       <Text style={styles.title}>{role} home</Text>
       <Text style={styles.subtitle}>Hello, {profile.name}. This workspace is ready for the next phase.</Text>

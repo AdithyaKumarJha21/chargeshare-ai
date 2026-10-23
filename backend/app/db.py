@@ -13,7 +13,7 @@ def get_connection_pool() -> ConnectionPool:
     """Create the shared PostgreSQL pool lazily from DATABASE_URL."""
     return ConnectionPool(
         conninfo=get_settings().database_url,
-        kwargs={"row_factory": dict_row},
+        kwargs={"row_factory": dict_row, "prepare_threshold": None},
         open=False,
     )
 

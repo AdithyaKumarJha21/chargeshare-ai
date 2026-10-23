@@ -53,7 +53,16 @@ export default function Index() {
     );
   }
   if (profile.is_host) {
-    return <HomeScreen role="Host" profile={profile} onSignOut={signOut} />;
+    return (
+      <HomeScreen
+        role="Host"
+        profile={profile}
+        onHostListings={() => router.push('/(host)')}
+        onHostBookings={() => router.push('/(host)/bookings')}
+        onHostDashboard={() => router.push('/(host)/dashboard')}
+        onSignOut={signOut}
+      />
+    );
   }
   return (
     <MessageScreen
