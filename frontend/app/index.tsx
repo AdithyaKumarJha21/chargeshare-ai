@@ -5,6 +5,11 @@ import { useAppContext, HomeScreen, LoadingScreen, MessageScreen, RoleSwitcher }
 export default function Index() {
   const { profileError, profileState, retryProfile, signOut } = useAppContext();
   const router = useRouter();
+  const onFindChargers = () => router.push('/search');
+  const onMyBookings = () => router.push('/bookings');
+  const onHostListings = () => router.push('/(host)');
+  const onHostBookings = () => router.push('/(host)/bookings');
+  const onHostDashboard = () => router.push('/(host)/dashboard');
 
   if (!profileState || profileState.loading) {
     return <LoadingScreen label="Loading your profile..." />;
@@ -39,15 +44,25 @@ export default function Index() {
     return <LoadingScreen label="Loading your profile..." />;
   }
   if (profile.is_driver && profile.is_host) {
-    return <RoleSwitcher profile={profile} onSignOut={signOut} />;
+    return (
+      <RoleSwitcher
+        profile={profile}
+        onFindChargers={onFindChargers}
+        onMyBookings={onMyBookings}
+        onHostListings={onHostListings}
+        onHostBookings={onHostBookings}
+        onHostDashboard={onHostDashboard}
+        onSignOut={signOut}
+      />
+    );
   }
   if (profile.is_driver) {
     return (
       <HomeScreen
         role="Driver"
         profile={profile}
-        onFindChargers={() => router.push('/search')}
-        onMyBookings={() => router.push('/bookings')}
+        onFindChargers={onFindChargers}
+        onMyBookings={onMyBookings}
         onSignOut={signOut}
       />
     );
@@ -57,9 +72,9 @@ export default function Index() {
       <HomeScreen
         role="Host"
         profile={profile}
-        onHostListings={() => router.push('/(host)')}
-        onHostBookings={() => router.push('/(host)/bookings')}
-        onHostDashboard={() => router.push('/(host)/dashboard')}
+        onHostListings={onHostListings}
+        onHostBookings={onHostBookings}
+        onHostDashboard={onHostDashboard}
         onSignOut={signOut}
       />
     );

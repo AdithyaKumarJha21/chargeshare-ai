@@ -287,13 +287,28 @@ export function HomeScreen({
       )}
       <Text style={styles.title}>{role} home</Text>
       <Text style={styles.subtitle}>Hello, {profile.name}. This workspace is ready for the next phase.</Text>
-      <Text style={styles.placeholder}>Booking, search, and host screens will be added next.</Text>
       <SecondaryButton label="Sign out" onPress={() => void onSignOut()} />
     </Screen>
   );
 }
 
-export function RoleSwitcher({ profile, onSignOut }: { profile: Profile; onSignOut: () => Promise<void> }) {
+export function RoleSwitcher({
+  profile,
+  onFindChargers,
+  onMyBookings,
+  onHostListings,
+  onHostBookings,
+  onHostDashboard,
+  onSignOut,
+}: {
+  profile: Profile;
+  onFindChargers: () => void;
+  onMyBookings: () => void;
+  onHostListings: () => void;
+  onHostBookings: () => void;
+  onHostDashboard: () => void;
+  onSignOut: () => Promise<void>;
+}) {
   const [selectedRole, setSelectedRole] = useState<'Driver' | 'Host'>('Driver');
   return (
     <Screen>
@@ -303,7 +318,16 @@ export function RoleSwitcher({ profile, onSignOut }: { profile: Profile; onSignO
         <PrimaryButton label="Driver" onPress={() => setSelectedRole('Driver')} />
         <PrimaryButton label="Host" onPress={() => setSelectedRole('Host')} />
       </View>
-      <HomeScreen role={selectedRole} profile={profile} onSignOut={onSignOut} />
+      <HomeScreen
+        role={selectedRole}
+        profile={profile}
+        onFindChargers={selectedRole === 'Driver' ? onFindChargers : undefined}
+        onMyBookings={selectedRole === 'Driver' ? onMyBookings : undefined}
+        onHostListings={selectedRole === 'Host' ? onHostListings : undefined}
+        onHostBookings={selectedRole === 'Host' ? onHostBookings : undefined}
+        onHostDashboard={selectedRole === 'Host' ? onHostDashboard : undefined}
+        onSignOut={onSignOut}
+      />
     </Screen>
   );
 }
