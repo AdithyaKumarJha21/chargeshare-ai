@@ -59,7 +59,7 @@ Binding to `0.0.0.0` lets a phone on the same Wi-Fi network reach the backend.
 - `GET /chargers/mine/{id}/slots` (host only)
 - `DELETE /chargers/mine/{id}/slots/{slot_id}` (host only)
 
-There is intentionally no unauthenticated public charger listing endpoint. A charger's exact address, exact coordinates, and access instructions are only returned to its owning host.
+There is intentionally no unauthenticated public charger listing endpoint. A charger's exact address, exact coordinates, and access instructions are not exposed through public discovery or driver charger details. Hosts can view their own listing fields; drivers can retrieve access details only through the booking access route.
 
 Drivers may retrieve exact address, exact coordinates, and access instructions only through the booking access route, and only for their own confirmed or completed booking. Other users and all pending, cancelled, or rejected bookings receive 404.
 

@@ -11,7 +11,7 @@
 - `bookings` stores simulated charging reservations with their driver, charger, vehicle, half-open UTC window, status, and simulated estimated cost.
 - `charging_sessions` stores at most one simulated session per booking, including simulated estimated energy.
 - `reviews` stores at most one review per booking. Only the booking's driver may create it, and only after the booking is `completed`.
-- `reports` stores user reports about a charger and/or booking; every report must target at least one of them.
+- `reports` stores user reports about exactly one charger or booking.
 
 ## Booking overlap protection
 

@@ -1,6 +1,6 @@
 # ChargeShare AI frontend
 
-This Expo + TypeScript app currently provides Supabase Auth, profile loading, role-based placeholder navigation, and simulation labeling. Booking, charger search, and host-management screens will be added in a later phase.
+This Expo and TypeScript React Native app provides Supabase authentication, profile loading, driver and host role gates, dual-role workspace switching, charger discovery, bookings, simulated charging sessions, reporting, reviews, and host management. Charging, energy, payments, and earnings are simulated only.
 
 ## Setup
 
@@ -12,28 +12,32 @@ Copy-Item .env.example .env
 npx expo start
 ```
 
-Set these environment variables in `.env`:
+Set these local environment variables in `.env`:
 
 - `EXPO_PUBLIC_SUPABASE_URL`
 - `EXPO_PUBLIC_SUPABASE_ANON_KEY`
 - `EXPO_PUBLIC_API_URL`
 
-Only the Supabase publishable/anon key is allowed in the frontend. Never put a database credential or server-side key in frontend configuration.
+Only the Supabase publishable/anon key is permitted in frontend configuration. Never put a database credential or server-side key in frontend configuration.
 
-When using a phone, set `EXPO_PUBLIC_API_URL` to the backend computer's Wi-Fi/LAN address, such as `http://192.168.1.36:8000`, not `localhost`. Start the backend with its host bound to `0.0.0.0`, and ensure the Expo web origin is included in the backend `CORS_ORIGINS` when testing in a browser.
+When using a phone, set `EXPO_PUBLIC_API_URL` to the backend computer's Wi-Fi/LAN address, such as `http://192.168.1.36:8000`, rather than `localhost`. Start the backend with `--host 0.0.0.0`. For Expo web testing, include the web origin in the backend `CORS_ORIGINS`.
 
 ## Navigation
 
-The app uses Expo Router. The root layout restores the Supabase session and loads `GET /profiles/me`; the index route then shows:
+The app uses Expo Router. The root layout restores the Supabase session and loads `GET /profiles/me`. The index route then:
 
-- driver-only profiles see the driver placeholder
-- host-only profiles see the host placeholder
-- profiles with both roles see a role switcher
-- profiles with neither role or a profile that is not ready see a retry message
+- shows driver navigation for driver-only profiles;
+- shows host navigation for host-only profiles;
+- shows a workspace switcher for profiles with both roles;
+- shows a retry/profile message when the profile is missing or has neither role.
 
-Every placeholder home includes the simulation banner:
+Driver navigation includes search, My bookings, and My reports. Host navigation includes My chargers, Booking requests, and Host dashboard. Driver and host route groups enforce their respective profile role gates.
 
-> Simulated. No real electricity is delivered and no real payment is made.
+## Privacy and simulation
+
+Search and driver charger details expose approximate public coordinates only. Exact address, exact coordinates, and access instructions are rendered on the driver session screen only, after the backend confirms that the driver owns a confirmed or completed booking.
+
+The UI labels simulated energy, cost, and earnings. Verification labels are neutral host-reported or workflow labels and do not claim electrical safety, legal compliance, or certification.
 
 ## Verification
 
