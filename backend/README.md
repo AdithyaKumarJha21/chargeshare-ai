@@ -13,15 +13,23 @@ pip install -r requirements.txt
 Copy-Item .env.example .env
 ```
 
-Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `DATABASE_URL` in `.env`. Do not add or use a Supabase JWT secret: access tokens are verified against the project's ES256 JWKS endpoint.
+For production/runtime installation, install `requirements.txt`. For development and tests, install `requirements-dev.txt`, which includes the runtime requirements plus pytest and httpx:
+
+```powershell
+pip install -r requirements-dev.txt
+```
+
+Set `SUPABASE_URL`, `SUPABASE_ANON_KEY`, `DATABASE_URL`, and `CORS_ORIGINS` as environment variables. Do not add or use a Supabase JWT secret: access tokens are verified against the project's ES256 JWKS endpoint. Never commit environment values.
 
 ## Run
 
+For a production host, use the platform-provided `PORT`:
+
 ```powershell
-python -m uvicorn app.main:app --reload --host 0.0.0.0 --port 8000
+python -m uvicorn app.main:app --host 0.0.0.0 --port $PORT
 ```
 
-Binding to `0.0.0.0` lets a phone on the same Wi-Fi network reach the backend.
+Use `--port 8000` for a local default when `PORT` is not provided. `--reload` is for development only and must not be used in production. Binding to `0.0.0.0` lets a phone on the same Wi-Fi network reach the backend.
 
 ## Current endpoints
 
