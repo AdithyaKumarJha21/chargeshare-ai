@@ -7,6 +7,7 @@ export default function Index() {
   const router = useRouter();
   const onFindChargers = () => router.push('/search');
   const onMyBookings = () => router.push('/bookings');
+  const onMyReports = () => router.push('/reports');
   const onHostListings = () => router.push('/(host)');
   const onHostBookings = () => router.push('/(host)/bookings');
   const onHostDashboard = () => router.push('/(host)/dashboard');
@@ -49,6 +50,7 @@ export default function Index() {
         profile={profile}
         onFindChargers={onFindChargers}
         onMyBookings={onMyBookings}
+        onMyReports={onMyReports}
         onHostListings={onHostListings}
         onHostBookings={onHostBookings}
         onHostDashboard={onHostDashboard}
@@ -63,6 +65,7 @@ export default function Index() {
         profile={profile}
         onFindChargers={onFindChargers}
         onMyBookings={onMyBookings}
+        onMyReports={onMyReports}
         onSignOut={signOut}
       />
     );

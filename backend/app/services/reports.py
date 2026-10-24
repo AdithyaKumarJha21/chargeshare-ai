@@ -22,6 +22,8 @@ class ReportService:
         charger_id: UUID | None,
         reason: str,
     ) -> dict:
+        if (booking_id is None) == (charger_id is None):
+            raise ReportValidationError("Exactly one subject is required")
         if booking_id is not None and charger_id is not None:
             booking_charger = self.repository.booking_charger(booking_id)
             if booking_charger is None:

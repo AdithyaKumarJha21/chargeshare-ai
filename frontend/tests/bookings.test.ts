@@ -82,7 +82,7 @@ describe('createBooking', () => {
     });
 
     it('formats booking conflicts as a user-facing message', () => {
-      expect(messageFromError(new ApiError(409, 'Conflict'))).toBe(
+      expect(messageFromError(new ApiError(409, 'This time overlaps an existing booking'))).toBe(
         'This time overlaps an existing booking',
       );
     });

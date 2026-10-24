@@ -1,4 +1,4 @@
-import { useLocalSearchParams } from 'expo-router';
+import { Link, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -85,6 +85,12 @@ export default function SessionScreen() {
     <View style={styles.container}>
       <ScrollView contentContainerStyle={styles.scrollContent}>
         <Text style={styles.title}>Charging session</Text>
+        <Link
+          href={{ pathname: '/report', params: { booking_id: bookingId } }}
+          style={styles.reportLink}
+        >
+          Report this booking
+        </Link>
         {access && !session && (
           <View style={styles.accessBlock}>
             <Text style={styles.accessTitle}>Shown only to you for this confirmed booking.</Text>
@@ -135,6 +141,7 @@ const styles = StyleSheet.create({
   container: { backgroundColor: '#f7f9fc', flex: 1 },
   scrollContent: { flexGrow: 1, padding: 24 },
   title: { color: '#12304a', fontSize: 30, fontWeight: '700', marginBottom: 20 },
+  reportLink: { color: '#1261a0', fontWeight: '700', marginBottom: 12 },
   status: { color: '#12304a', fontSize: 18, fontWeight: '700', marginBottom: 14 },
   accessBlock: { backgroundColor: '#fff', borderColor: '#ccd6e0', borderRadius: 8, borderWidth: 1, marginBottom: 18, padding: 16 },
   accessTitle: { color: '#12304a', fontWeight: '700', marginBottom: 10 },

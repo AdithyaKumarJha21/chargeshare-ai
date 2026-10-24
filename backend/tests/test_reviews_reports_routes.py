@@ -10,6 +10,7 @@ from app.repositories.reports import ReportRepository
 from app.repositories.reviews import ReviewConflictError, ReviewRepository
 from app.routes.reports import get_report_repository
 from app.routes.reviews import get_review_repository
+from app.services.reports import ReportService, ReportValidationError
 
 
 DRIVER = str(uuid4())
@@ -130,6 +131,56 @@ def test_invalid_rating_returns_422(client, rating):
 def test_report_without_subject_returns_422(client):
     response = client[0].post("/reports", json={"reason": "Problem"})
     assert response.status_code == 422
+
+
+def test_report_with_booking_and_matching_charger_returns_422(client):
+    response = client[0].post(
+        "/reports",
+        json={
+            "booking_id": str(BOOKING_ID),
+            "charger_id": str(CHARGER_ID),
+            "reason": "Problem",
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_report_with_booking_and_inconsistent_charger_returns_422(client):
+    response = client[0].post(
+        "/reports",
+        json={
+            "booking_id": str(BOOKING_ID),
+            "charger_id": str(OTHER_CHARGER_ID),
+            "reason": "Problem",
+        },
+    )
+    assert response.status_code == 422
+
+
+def test_booking_only_report_is_created(client):
+    response = client[0].post(
+        "/reports", json={"booking_id": str(BOOKING_ID), "reason": "Problem"}
+    )
+    assert response.status_code == 201
+    assert response.json()["booking_id"] == str(BOOKING_ID)
+    assert response.json()["charger_id"] is None
+
+
+def test_charger_only_report_is_created(client):
+    response = client[0].post(
+        "/reports", json={"charger_id": str(CHARGER_ID), "reason": "Problem"}
+    )
+    assert response.status_code == 201
+    assert response.json()["booking_id"] is None
+    assert response.json()["charger_id"] == str(CHARGER_ID)
+
+
+def test_report_service_rejects_both_subjects(client):
+    _, _, _, reports = client
+    service = ReportService(reports)
+    with pytest.raises(ReportValidationError, match="Exactly one subject is required"):
+        service.create_report(DRIVER, BOOKING_ID, CHARGER_ID, "Problem")
+    assert reports.reports == []
 
 
 def test_report_on_other_users_booking_returns_404(client):

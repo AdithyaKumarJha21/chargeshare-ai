@@ -253,6 +253,7 @@ export function HomeScreen({
   profile,
   onFindChargers,
   onMyBookings,
+  onMyReports,
   onHostListings,
   onHostBookings,
   onHostDashboard,
@@ -262,6 +263,7 @@ export function HomeScreen({
   profile: Profile;
   onFindChargers?: () => void;
   onMyBookings?: () => void;
+  onMyReports?: () => void;
   onHostListings?: () => void;
   onHostBookings?: () => void;
   onHostDashboard?: () => void;
@@ -275,6 +277,9 @@ export function HomeScreen({
       )}
       {onMyBookings && (
         <SecondaryButton label="My bookings" onPress={onMyBookings} />
+      )}
+      {onMyReports && (
+        <SecondaryButton label="My reports" onPress={onMyReports} />
       )}
       {onHostListings && (
         <PrimaryButton label="My chargers" onPress={onHostListings} />
@@ -296,6 +301,7 @@ export function RoleSwitcher({
   profile,
   onFindChargers,
   onMyBookings,
+  onMyReports,
   onHostListings,
   onHostBookings,
   onHostDashboard,
@@ -304,6 +310,7 @@ export function RoleSwitcher({
   profile: Profile;
   onFindChargers: () => void;
   onMyBookings: () => void;
+  onMyReports: () => void;
   onHostListings: () => void;
   onHostBookings: () => void;
   onHostDashboard: () => void;
@@ -323,6 +330,7 @@ export function RoleSwitcher({
         profile={profile}
         onFindChargers={selectedRole === 'Driver' ? onFindChargers : undefined}
         onMyBookings={selectedRole === 'Driver' ? onMyBookings : undefined}
+        onMyReports={selectedRole === 'Driver' ? onMyReports : undefined}
         onHostListings={selectedRole === 'Host' ? onHostListings : undefined}
         onHostBookings={selectedRole === 'Host' ? onHostBookings : undefined}
         onHostDashboard={selectedRole === 'Host' ? onHostDashboard : undefined}

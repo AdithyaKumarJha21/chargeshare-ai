@@ -8,7 +8,7 @@ from uuid import UUID, uuid4
 import psycopg
 import pytest
 from psycopg import sql
-from psycopg.errors import UniqueViolation
+from psycopg.errors import CheckViolation, UniqueViolation
 from psycopg.rows import dict_row
 
 from app.repositories.reports import ReportRepository
@@ -42,7 +42,8 @@ def apply_migrations(connection, schema: str, auth_schema: str) -> None:
         sql.Identifier(schema), sql.Identifier(auth_schema)
     ))
     for name in ("0001_initial_schema.sql", "0002_profile_trigger.sql",
-                 "0003_booking_cancellation.sql", "0004_session_policies.sql"):
+                 "0003_booking_cancellation.sql", "0004_session_policies.sql",
+                 "0005_report_subject_constraint.sql"):
         migration = (root / "supabase" / "migrations" / name).read_text(encoding="utf-8")
         migration = migration.replace("public.", f"{schema}.").replace("auth.", f"{auth_schema}.")
         migration = migration.replace("to anon, authenticated", "to public").replace(
@@ -121,5 +122,31 @@ def test_report_ownership_rules(database):
     connection, schema, host, driver, other_driver, charger, booking = seed(database)
     reports = ReportRepository(connection, schema)
     assert reports.create_report(other_driver, booking, None, "No") is None
+    booking_report = reports.create_report(driver, booking, None, "Booking issue")
+    assert booking_report is not None
+    assert booking_report["booking_id"] == booking
+    assert booking_report["charger_id"] is None
     assert reports.create_report(host, None, charger, "Host") is not None
     assert reports.create_report(other_driver, None, charger, "No") is None
+
+
+def test_report_subject_constraint_rejects_invalid_cardinality(database):
+    connection, schema, _, driver, _, charger, booking = seed(database)
+    reports_table = q(schema, "reports")
+
+    with pytest.raises(CheckViolation):
+        connection.execute(
+            sql.SQL(
+                "insert into {} (reporter_id, reason) values (%s, 'No subject')"
+            ).format(reports_table),
+            (driver,),
+        )
+
+    with pytest.raises(CheckViolation):
+        connection.execute(
+            sql.SQL(
+                "insert into {} (reporter_id, charger_id, booking_id, reason) "
+                "values (%s, %s, %s, 'Two subjects')"
+            ).format(reports_table),
+            (driver, charger, booking),
+        )

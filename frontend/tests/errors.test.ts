@@ -27,9 +27,21 @@ describe('messageFromError', () => {
     );
   });
 
-  it('formats booking conflicts', () => {
-    expect(messageFromError(new ApiError(409, 'Conflict'))).toBe(
+  it('formats booking overlap conflicts', () => {
+    expect(messageFromError(new ApiError(409, 'This time overlaps an existing booking'))).toBe(
       'This time overlaps an existing booking',
+    );
+  });
+
+  it('formats duplicate review conflicts', () => {
+    expect(messageFromError(new ApiError(409, 'A review already exists for this booking'))).toBe(
+      'A review already exists for this booking',
+    );
+  });
+
+  it('preserves an unrecognized conflict detail', () => {
+    expect(messageFromError(new ApiError(409, 'This booking is no longer editable'))).toBe(
+      'This booking is no longer editable',
     );
   });
 });

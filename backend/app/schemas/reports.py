@@ -11,7 +11,7 @@ class ReportCreate(BaseModel):
 
     @model_validator(mode="after")
     def validate_subject(self) -> "ReportCreate":
-        if self.booking_id is None and self.charger_id is None:
+        if (self.booking_id is None) == (self.charger_id is None):
             raise ValueError("Exactly one subject is required")
         return self
 

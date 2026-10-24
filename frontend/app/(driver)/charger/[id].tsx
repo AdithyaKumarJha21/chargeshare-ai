@@ -10,6 +10,7 @@ import {
 import { Charger, getAvailability, getCharger } from '../../../src/lib/chargers';
 import { messageFromError } from '../../../src/lib/errors';
 import { SimulationBanner } from '../../../src/components/SimulationBanner';
+import { VERIFICATION_NOTE, verificationLabel } from '../../../src/lib/verification';
 
 type Slot = { start_time: string; end_time: string };
 
@@ -66,7 +67,18 @@ export default function ChargerDetailScreen() {
   return (
     <View style={styles.container}>
       <Text style={styles.title}>{charger.title}</Text>
+      <Text style={styles.verification}>
+        {verificationLabel(charger.verification_status)}
+      </Text>
+      <Text style={styles.verificationNote}>{VERIFICATION_NOTE}</Text>
       {charger.description && <Text style={styles.subtitle}>{charger.description}</Text>}
+      <Link
+        href={{ pathname: '/report', params: { charger_id: id } }}
+        style={styles.actionLink}
+      >
+        Report this charger
+      </Link>
+      <Link href="/reports" style={styles.actionLink}>My reports</Link>
       <Text style={styles.detail}>
         Approximate location: {charger.public_latitude}, {charger.public_longitude}
       </Text>
@@ -104,7 +116,10 @@ export default function ChargerDetailScreen() {
 const styles = StyleSheet.create({
   container: { backgroundColor: '#f7f9fc', flex: 1, padding: 24 },
   title: { color: '#12304a', fontSize: 30, fontWeight: '700', marginBottom: 8 },
+  verification: { color: '#12304a', fontWeight: '700', marginBottom: 4 },
+  verificationNote: { color: '#526273', fontSize: 12, marginBottom: 10 },
   subtitle: { color: '#526273', fontSize: 16, marginBottom: 16 },
+  actionLink: { color: '#1261a0', fontWeight: '700', marginBottom: 10 },
   detail: { color: '#526273', marginBottom: 8 },
   sectionTitle: { color: '#12304a', fontSize: 20, fontWeight: '700', marginBottom: 12, marginTop: 20 },
   price: { color: '#12304a', fontSize: 18, fontWeight: '700', marginBottom: 8 },

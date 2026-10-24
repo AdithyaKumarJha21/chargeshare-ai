@@ -60,7 +60,15 @@ export default function MyBookingsScreen() {
               <Text style={styles.status}>Status: {booking.status}</Text>
               <Text style={styles.detail}>{booking.start_time} to {booking.end_time}</Text>
               {timeLabel && <Text style={styles.started}>{timeLabel}</Text>}
-              {booking.status === 'confirmed' && (
+              {booking.status === 'completed' && (
+                <Link
+                  href={{ pathname: '/review', params: { booking_id: booking.id } }}
+                  style={styles.sessionLink}
+                >
+                  Leave a review
+                </Link>
+              )}
+              {(booking.status === 'confirmed' || booking.status === 'completed') && (
                 <Link
                   href={{ pathname: '/session/[id]', params: { id: booking.id } }}
                   style={styles.sessionLink}

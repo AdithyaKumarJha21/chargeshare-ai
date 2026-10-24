@@ -26,7 +26,7 @@ class ReportRepository:
                 sql.SQL("""
                     insert into {reports}
                         (reporter_id, charger_id, booking_id, reason)
-                    select %s::uuid, b.charger_id, b.id, %s::text
+                    select %s::uuid, null, b.id, %s::text
                     from {bookings} b
                     where b.id = %s::uuid
                       and b.driver_id = %s::uuid
